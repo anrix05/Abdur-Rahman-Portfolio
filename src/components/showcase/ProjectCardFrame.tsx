@@ -17,6 +17,13 @@ export function ProjectCardFrame({
 }: ProjectCardFrameProps) {
   const [isVideoReady, setIsVideoReady] = useState(false);
 
+  // Compute authentic display URL for the browser address bar
+  const displayUrl = project.demo
+    ? project.demo.replace(/^https?:\/\//, '')
+    : project.github
+      ? project.github.replace(/^https?:\/\//, '')
+      : `${project.slug}.anrix.me`;
+
   // 1. Hardware Blueprints
   if (project.slug === 'auto-shed') {
     return (
@@ -67,13 +74,11 @@ export function ProjectCardFrame({
             : 'bg-zinc-900 border-zinc-700 shadow-black'
         }`}
       >
-        {/* Dynamic Island / Speaker Notch */}
         <div className="w-20 h-3.5 bg-black rounded-full mb-1.5 shrink-0 flex items-center justify-center">
           <div className="w-2 h-2 rounded-full bg-zinc-800 mr-2" />
           <div className="w-1.5 h-1.5 rounded-full bg-blue-900/60" />
         </div>
 
-        {/* Screen */}
         <div className="relative w-full flex-1 rounded-[1.6rem] overflow-hidden bg-black flex items-center justify-center">
           {project.assets.hero && (
             <img
@@ -99,7 +104,6 @@ export function ProjectCardFrame({
           )}
         </div>
 
-        {/* Home Indicator Bar */}
         <div className="w-24 h-1 bg-zinc-500/50 rounded-full mt-2 shrink-0" />
       </div>
     );
@@ -116,7 +120,6 @@ export function ProjectCardFrame({
             : 'bg-zinc-900 border-zinc-700'
         }`}
       >
-        {/* Kiosk Header */}
         <div className="h-5 px-2 flex items-center justify-between text-[9px] font-mono tracking-widest text-zinc-400 shrink-0">
           <span>KIOSK // 800x480</span>
           <span className="flex items-center gap-1 text-emerald-400">
@@ -125,7 +128,6 @@ export function ProjectCardFrame({
           </span>
         </div>
 
-        {/* Screen */}
         <div className="relative w-full flex-1 rounded-xl overflow-hidden bg-black flex items-center justify-center">
           {project.assets.hero && (
             <img
@@ -151,7 +153,6 @@ export function ProjectCardFrame({
           )}
         </div>
 
-        {/* Kiosk Footer Bezel */}
         <div className="h-4 px-2 flex items-center justify-center text-[8px] font-mono text-zinc-500 uppercase tracking-widest shrink-0">
           RASPBERRY PI · OFFLINE FIRST ENGINE
         </div>
@@ -159,7 +160,7 @@ export function ProjectCardFrame({
     );
   }
 
-  // 4. Default Web Browser Chrome
+  // 4. Default Web Browser Chrome with Real Project URL
   return (
     <div
       onClick={onClick}
@@ -169,31 +170,27 @@ export function ProjectCardFrame({
           : 'bg-[#121216] border-zinc-800'
       }`}
     >
-      {/* Browser Chrome Header */}
       <div
         className={`h-8 border-b px-3.5 flex items-center gap-3 shrink-0 ${
           isLight ? 'bg-zinc-100 border-zinc-200' : 'bg-zinc-900/90 border-zinc-800'
         }`}
       >
-        {/* 3 Window Control Dots */}
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
           <div className="w-2.5 h-2.5 rounded-full bg-amber-500/80" />
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/80" />
         </div>
 
-        {/* Address Bar Pill */}
         <div
-          className={`px-3 py-0.5 rounded-md text-[10px] font-mono tracking-wider truncate max-w-[240px] flex items-center gap-1.5 ${
+          className={`px-3 py-0.5 rounded-md text-[10px] font-mono tracking-wider truncate max-w-[260px] flex items-center gap-1 ${
             isLight ? 'bg-white text-zinc-700 border border-zinc-200' : 'bg-zinc-800 text-zinc-300'
           }`}
         >
           <span className="text-zinc-500">https://</span>
-          <span>{project.slug}.internal</span>
+          <span className="truncate">{displayUrl}</span>
         </div>
       </div>
 
-      {/* Media Screen Viewport */}
       <div className="relative w-full flex-1 overflow-hidden bg-black/90 flex items-center justify-center">
         {project.assets.hero && (
           <img
@@ -221,4 +218,3 @@ export function ProjectCardFrame({
     </div>
   );
 }
-

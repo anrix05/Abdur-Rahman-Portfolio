@@ -2,113 +2,140 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface PreloaderProps {
-    onComplete: () => void;
+  onComplete: () => void;
 }
 
-const isReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const shouldSkipPreloader = () => {
+  if (typeof window === 'undefined') return true;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  try {
+    return sessionStorage.getItem('portfolio_intro_seen') === '1';
+  } catch {
+    return false;
+  }
+};
 
 const Preloader = ({ onComplete }: PreloaderProps) => {
-    const reduced = isReducedMotion();
-    const [progress, setProgress] = useState(reduced ? 100 : 0);
-    const [isFinished, setIsFinished] = useState(reduced);
+  const skip = shouldSkipPreloader();
+  const [progress, setProgress] = useState(skip ? 100 : 0);
+  const [isFinished, setIsFinished] = useState(skip);
 
-    useEffect(() => {
-        if (reduced) {
-            onComplete();
-            return;
+  useEffect(() => {
+    if (skip) {
+      onComplete();
+      return;
+    }
+
+    const isMobileOrSlow =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 ||
+        window.matchMedia('(pointer: coarse)').matches ||
+        (typeof navigator !== 'undefined' &&
+          (navigator.maxTouchPoints > 0 ||
+            (Boolean(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 4))));
+
+    const stepTime = isMobileOrSlow ? 16 : 22;
+    const stepIncMin = isMobileOrSlow ? 16 : 10;
+    const stepIncRand = isMobileOrSlow ? 14 : 10;
+
+    const finishIntro = () => {
+      try {
+        sessionStorage.setItem('portfolio_intro_seen', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setIsFinished(true);
+      onComplete();
+    };
+
+    const interval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          finishIntro();
+          return 100;
         }
+        return Math.min(100, prev + Math.floor(Math.random() * stepIncRand) + stepIncMin);
+      });
+    }, stepTime);
 
-        const isMobileOrSlow = typeof window !== 'undefined' && (
-            window.innerWidth < 768 ||
-            window.matchMedia('(pointer: coarse)').matches ||
-            (typeof navigator !== 'undefined' && (
-                navigator.maxTouchPoints > 0 ||
-                (Boolean(navigator.hardwareConcurrency) && navigator.hardwareConcurrency <= 4)
-            ))
-        );
+    // Hard cap: snappy < 950ms on desktop, < 700ms on mobile
+    const maxSafetyTimer = setTimeout(() => {
+      clearInterval(interval);
+      setProgress(100);
+      finishIntro();
+    }, isMobileOrSlow ? 700 : 950);
 
-        // Cap duration strictly: faster increment step on mobile / low concurrency devices
-        const stepTime = isMobileOrSlow ? 18 : 28;
-        const stepIncMin = isMobileOrSlow ? 14 : 7;
-        const stepIncRand = isMobileOrSlow ? 12 : 9;
+    return () => {
+      clearInterval(interval);
+      clearTimeout(maxSafetyTimer);
+    };
+  }, [onComplete, skip]);
 
-        const interval = setInterval(() => {
-            setProgress((prev) => {
-                if (prev >= 100) {
-                    clearInterval(interval);
-                    setIsFinished(true);
-                    onComplete();
-                    return 100;
-                }
-                return prev + Math.floor(Math.random() * stepIncRand) + stepIncMin;
-            });
-        }, stepTime);
+  const formattedFrames = String(Math.floor((Math.min(progress, 100) / 100) * 24)).padStart(2, '0');
 
-        // Hard cap timeout: never block mobile interaction for longer than 1.2s
-        const maxSafetyTimer = setTimeout(() => {
-            clearInterval(interval);
-            setProgress(100);
-            setIsFinished(true);
-            onComplete();
-        }, isMobileOrSlow ? 1200 : 1800);
+  return (
+    <AnimatePresence>
+      {!isFinished && (
+        <motion.div
+          key="preloader"
+          initial={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+          exit={{ clipPath: 'inset(0% 0% 100% 0%)' }}
+          transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+          className="fixed inset-0 z-[100] bg-[#050505] text-white flex flex-col justify-between p-5 sm:p-10 md:p-14 select-none pointer-events-auto overflow-hidden"
+          aria-hidden="true"
+        >
+          {/* Top Slate Bar */}
+          <div className="flex justify-between items-center text-[10px] sm:text-xs font-mono tracking-[0.22em] text-zinc-500 uppercase">
+            <span className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              REEL // 2026
+            </span>
+            <span>MUMBAI · 19.07°N</span>
+          </div>
 
-        return () => {
-            clearInterval(interval);
-            clearTimeout(maxSafetyTimer);
-        };
-    }, [onComplete, reduced]);
+          {/* Center Display (uses <p> so Hero keeps the sole semantic <h1>) */}
+          <div className="flex flex-col items-center justify-center my-auto w-full px-2">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="text-center w-full"
+            >
+              <p className="font-display font-extrabold text-[clamp(1.6rem,6vw,4.75rem)] tracking-[0.14em] sm:tracking-[0.26em] uppercase text-white leading-none">
+                ABDUR RAHMAN
+              </p>
+              <p className="font-mono text-[10px] sm:text-xs tracking-[0.3em] uppercase text-zinc-500 mt-3">
+                ENGINEER &amp; VISUAL STORYTELLER
+              </p>
+            </motion.div>
 
-    return (
-        <AnimatePresence>
-            {!isFinished && (
-                <motion.div
-                    key="preloader"
-                    initial={{ y: 0 }}
-                    exit={{ y: '-100%' }}
-                    transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
-                    className="fixed inset-0 z-[100] bg-black text-white flex flex-col justify-between p-4 sm:p-8 md:p-16 select-none pointer-events-auto overflow-hidden"
-                >
-                    {/* Top Bar */}
-                    <div className="flex justify-between items-center text-[10px] sm:text-xs font-mono tracking-widest text-zinc-500 uppercase">
-                        <span>PORTFOLIO '26</span>
-                        <span>MUMBAI, IN</span>
-                    </div>
+            {/* Frame-accurate progress bar */}
+            <div className="w-48 sm:w-72 h-[1px] bg-zinc-800 relative overflow-hidden mt-7">
+              <motion.div
+                className="h-full bg-white"
+                style={{ width: `${Math.min(progress, 100)}%` }}
+                transition={{ ease: 'easeOut' }}
+              />
+            </div>
+          </div>
 
-                    {/* Center Big Bold Typography - ABDUR RAHMAN */}
-                    <div className="flex flex-col items-center justify-center space-y-4 my-auto w-full px-2">
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.4 }}
-                            className="text-center w-full"
-                        >
-                            <h1 className="font-display font-extrabold text-2xl sm:text-5xl md:text-7xl lg:text-8xl tracking-[0.1em] sm:tracking-[0.2em] md:tracking-[0.35em] uppercase text-white leading-tight break-words">
-                                ABDUR RAHMAN
-                            </h1>
-                        </motion.div>
-
-                        <div className="w-36 sm:w-64 h-[1px] bg-zinc-800 relative overflow-hidden mt-4 sm:mt-6">
-                            <motion.div
-                                className="h-full bg-white"
-                                style={{ width: `${Math.min(progress, 100)}%` }}
-                                transition={{ ease: "easeOut" }}
-                            />
-                        </div>
-                    </div>
-
-                    {/* Bottom Status / Percentage */}
-                    <div className="flex justify-between items-end">
-                        <span className="text-[10px] sm:text-xs font-mono text-zinc-500 uppercase tracking-widest">
-                            DEVELOPER & EDITOR
-                        </span>
-                        <span className="font-mono text-xl sm:text-2xl font-bold tracking-tighter text-white">
-                            {Math.min(progress, 100)}%
-                        </span>
-                    </div>
-                </motion.div>
-            )}
-        </AnimatePresence>
-    );
+          {/* Bottom Timecode Counter */}
+          <div className="flex justify-between items-end font-mono">
+            <span className="text-[10px] sm:text-xs tracking-[0.2em] text-zinc-600 uppercase">
+              24FPS · ANRIX.ME
+            </span>
+            <span className="text-xl sm:text-3xl font-bold tracking-tighter tabular-nums text-white">
+              00:00:{formattedFrames}
+              <span className="text-zinc-600 text-sm sm:text-base ml-2">
+                ({String(Math.min(progress, 100)).padStart(3, '0')}%)
+              </span>
+            </span>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 };
 
 export default Preloader;

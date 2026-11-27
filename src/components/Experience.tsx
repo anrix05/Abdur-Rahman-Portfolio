@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Briefcase, GraduationCap } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import { TiltCard } from './common/TiltCard';
 
 const Experience = () => {
     const { theme } = useTheme();
@@ -81,10 +80,10 @@ const Experience = () => {
                 </h2>
             </motion.div>
 
-            {/* Timeline with Scroll-filling Line */}
+            {/* Timeline with Scroll-filling Line (no w-full + ml-2 overflow on mobile) */}
             <div 
                 ref={timelineRef}
-                className="relative ml-2 sm:ml-4 md:ml-6 pl-5 sm:pl-7 md:pl-11 space-y-8 sm:space-y-10 w-full"
+                className="relative ml-2 sm:ml-4 md:ml-6 pl-5 sm:pl-7 md:pl-11 space-y-6 sm:space-y-10 min-w-0"
             >
                 {/* Background Line */}
                 <div 
@@ -127,25 +126,24 @@ const Experience = () => {
                             }`} />
                         </motion.div>
 
-                        {/* Content Card wrapped in TiltCard */}
-                        <TiltCard maxTilt={5} className="w-full">
-                            <div className={`border p-4 sm:p-7 md:p-8 rounded-2xl sm:rounded-3xl transition-all duration-300 shadow-xl w-full [transform-style:preserve-3d] ${
-                                isLight 
-                                    ? 'bg-white border-zinc-200 hover:border-zinc-400 shadow-zinc-200/50 text-zinc-900' 
-                                    : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700 text-white'
-                            }`}>
+                        {/* Content Card (grounded for comfortable reading) */}
+                        <div className={`border p-4 sm:p-7 md:p-8 rounded-2xl sm:rounded-3xl transition-all duration-300 shadow-xl w-full ${
+                            isLight 
+                                ? 'bg-white border-zinc-200 hover:border-zinc-400 shadow-zinc-200/50 text-zinc-900' 
+                                : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700 text-white'
+                        }`}>
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 [transform-style:preserve-3d]">
                                     <div>
                                         <div 
                                             style={{ transform: 'translateZ(24px)' }}
-                                            className="flex items-center gap-2 flex-wrap transition-transform"
+                                            className="flex items-start gap-2.5 transition-transform"
                                         >
                                             {exp.type === 'work' ? (
-                                                <Briefcase size={16} className={isLight ? 'text-zinc-700' : 'text-zinc-400'} />
+                                                <Briefcase size={16} className={`shrink-0 mt-1 ${isLight ? 'text-zinc-700' : 'text-zinc-400'}`} />
                                             ) : (
-                                                <GraduationCap size={16} className={isLight ? 'text-zinc-700' : 'text-zinc-400'} />
+                                                <GraduationCap size={16} className={`shrink-0 mt-1 ${isLight ? 'text-zinc-700' : 'text-zinc-400'}`} />
                                             )}
-                                            <h3 className={`font-display font-bold text-[clamp(0.95rem,3.8vw,1.25rem)] tracking-wider uppercase break-words ${
+                                            <h3 className={`font-display font-bold text-[clamp(0.95rem,3.8vw,1.25rem)] tracking-wider uppercase break-words min-w-0 ${
                                                 isLight ? 'text-zinc-950' : 'text-white'
                                             }`}>
                                                 {exp.role}
@@ -202,8 +200,7 @@ const Experience = () => {
                                         </span>
                                     ))}
                                 </div>
-                            </div>
-                        </TiltCard>
+                        </div>
                     </motion.div>
                 ))}
             </div>

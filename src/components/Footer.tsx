@@ -8,8 +8,8 @@ const Footer = () => {
         <footer 
             className={`pt-10 text-xs border-t relative z-10 font-mono tracking-widest uppercase transition-colors duration-500 ${
                 isLight 
-                    ? 'bg-[#fafafa] border-zinc-200 text-zinc-600' 
-                    : 'bg-black border-zinc-900 text-zinc-500'
+                    ? 'bg-[#f6f5f2] border-zinc-200 text-zinc-600' 
+                    : 'bg-[#050505] border-zinc-900 text-zinc-500'
             }`}
             style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}
         >

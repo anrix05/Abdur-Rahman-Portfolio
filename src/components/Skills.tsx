@@ -109,7 +109,7 @@ const Skills = () => {
                                 className={`w-full border p-5 sm:p-7 md:p-8 rounded-2xl sm:rounded-3xl transition-all duration-300 flex flex-col justify-between group shadow-lg [transform-style:preserve-3d] ${
                                     isLight 
                                         ? 'bg-white border-zinc-200 hover:border-zinc-400 shadow-zinc-200/50' 
-                                        : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700'
+                                        : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700'
                                 }`}
                             >
                                 <div>

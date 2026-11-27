@@ -1,26 +1,26 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowUpRight,
-  Github,
   ChevronLeft,
   ChevronRight,
+  ArrowUpRight,
+  Github,
+  Eye,
   Layers,
   Box,
-  Eye,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import { projects, type Project } from '../data/projects';
+import { projects } from '../data/projects';
+import { ProjectModal } from './showcase/ProjectModal';
 import { CoverflowCarousel } from './showcase/CoverflowCarousel';
 import { ProjectGrid } from './showcase/ProjectGrid';
-import { ProjectModal } from './showcase/ProjectModal';
 import { useFitTitle } from '../utils/useFitTitle';
+import type { Project } from '../data/projects';
 
 export default function Projects() {
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
-  // Default: starts in 3D Coverflow across all screen sizes (prefers-reduced-motion starts in Grid)
   const [is3DMode, setIs3DMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,7 +35,6 @@ export default function Projects() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const activeProject = projects[activeIndex] || projects[0];
 
-  // Dynamic Syne title fitting to prevent horizontal overflow or mid-word breaks
   const titleFontSize = useFitTitle(activeProject.title, titleRef);
 
   // Keyboard navigation
@@ -61,36 +60,14 @@ export default function Projects() {
   const formattedTotal = String(projects.length).padStart(2, '0');
 
   return (
-    <section className="relative w-full pt-0 pb-12 sm:pb-16">
-      {/* Visually Hidden Semantic DOM List for Accessibility & Crawlers */}
-      <ul className="sr-only" aria-label="Selected portfolio projects">
-        {projects.map((p) => (
-          <li key={p.slug}>
-            <h4>
-              {p.title} - {p.categoryLabel}
-            </h4>
-            <p>{p.description}</p>
-            {p.demo && (
-              <a href={p.demo} target="_blank" rel="noopener noreferrer">
-                Live demo for {p.title}
-              </a>
-            )}
-            {p.github && (
-              <a href={p.github} target="_blank" rel="noopener noreferrer">
-                Source code for {p.title}
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      {/* Section Header */}
+    <section className="relative w-full pt-0 pb-12 sm:pb-16 scroll-mt-24 [perspective:1400px]">
+      {/* Compact Header */}
       <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className={`mb-8 sm:mb-10 border-b pb-5 sm:pb-6 flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 max-w-7xl mx-auto ${
+        initial={{ opacity: 0, rotateX: 10, y: 28, z: -50 }}
+        whileInView={{ opacity: 1, rotateX: 0, y: 0, z: 0 }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        className={`mb-5 sm:mb-7 border-b pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3 w-full will-change-transform ${
           isLight ? 'border-zinc-200' : 'border-zinc-800'
         }`}
       >
@@ -103,7 +80,7 @@ export default function Projects() {
             04 / SELECTED WORKS
           </span>
           <h2
-            className={`font-display font-extrabold text-[clamp(1.5rem,6vw,3rem)] tracking-[0.04em] sm:tracking-[0.08em] uppercase mt-1 leading-tight break-words ${
+            className={`font-display font-extrabold text-[clamp(1.5rem,5vw,2.65rem)] tracking-[0.04em] sm:tracking-[0.08em] uppercase mt-1 leading-tight break-words ${
               isLight ? 'text-zinc-950' : 'text-white'
             }`}
           >
@@ -111,14 +88,13 @@ export default function Projects() {
           </h2>
         </div>
 
-        {/* View Switcher Toggle & Mode Description */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           <p
-            className={`hidden sm:inline-block text-xs font-mono tracking-widest uppercase ${
+            className={`hidden md:inline-block text-[11px] font-mono tracking-widest uppercase ${
               isLight ? 'text-zinc-600 font-medium' : 'text-zinc-400'
             }`}
           >
-            {is3DMode ? '3D COVERFLOW CAROUSEL' : 'CURATED BENTO GRID'}
+            {is3DMode ? '3D SCREENING STAGE' : 'CURATED BENTO GRID'}
           </p>
 
           <button
@@ -127,7 +103,7 @@ export default function Projects() {
             className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all border shadow-lg cursor-pointer ${
               isLight
                 ? 'bg-white text-zinc-950 border-zinc-300 hover:bg-zinc-950 hover:text-white'
-                : 'bg-zinc-900 text-white border-zinc-800 hover:bg-white hover:text-black hover:border-white'
+                : 'bg-[#0c0c0e] text-white border-zinc-800 hover:bg-white hover:text-black hover:border-white'
             }`}
           >
             {is3DMode ? <Box size={14} /> : <Layers size={14} />}
@@ -143,11 +119,50 @@ export default function Projects() {
         </div>
       </motion.div>
 
-      {/* Main Content Area: Stacked in-flow 3D Coverflow OR Grid */}
       {is3DMode ? (
-        <div className="w-full max-w-7xl mx-auto flex flex-col space-y-6">
-          {/* TOP: Full-width 3D Coverflow Carousel Block */}
-          <div className="w-full">
+        /* Unified Cinema Screening Room Container — fits Stage + Info Console inside one laptop viewport */
+        <div
+          className={`w-full max-w-7xl mx-auto rounded-2xl sm:rounded-3xl border shadow-2xl overflow-hidden transition-colors duration-300 ${
+            isLight
+              ? 'bg-white border-zinc-200 text-zinc-950 shadow-zinc-200/60'
+              : 'bg-[#0c0c0e] border-zinc-800 text-white shadow-black'
+          }`}
+        >
+          {/* Quick-Select Filmstrip Project Index */}
+          <div
+            className={`px-3 sm:px-6 py-2.5 border-b flex items-center gap-1.5 overflow-x-auto scroll-hide ${
+              isLight ? 'border-zinc-200 bg-zinc-50/80' : 'border-zinc-800/80 bg-black/40'
+            }`}
+          >
+            {projects.map((p, idx) => {
+              const isSelected = idx === activeIndex;
+              return (
+                <button
+                  key={p.slug}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Jump to project ${idx + 1}: ${p.title}`}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-[10px] tracking-wider uppercase transition-all cursor-pointer border ${
+                    isSelected
+                      ? isLight
+                        ? 'bg-zinc-950 text-white border-zinc-950 font-bold'
+                        : 'bg-white text-black border-white font-bold'
+                      : isLight
+                        ? 'bg-transparent text-zinc-600 border-transparent hover:bg-zinc-200/70 hover:text-zinc-950'
+                        : 'bg-transparent text-zinc-400 border-transparent hover:bg-zinc-900 hover:text-white'
+                  }`}
+                >
+                  <span className={isSelected ? 'text-amber-500' : 'text-zinc-500'}>
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span>{p.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* TOP: Compact 3D Coverflow Stage */}
+          <div className="w-full relative">
             <CoverflowCarousel
               projects={projects}
               activeIndex={activeIndex}
@@ -157,86 +172,73 @@ export default function Projects() {
             />
           </div>
 
-          {/* Carousel Navigation Controls: Arrows, Progress, Dots */}
-          <div className="flex items-center justify-between w-full px-2 sm:px-4 z-20">
-            {/* Left/Right Arrow Buttons & Counter */}
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
-                disabled={activeIndex === 0}
-                aria-label="Previous project"
-                className={`p-2.5 rounded-xl border transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
-                  isLight
-                    ? 'bg-white text-zinc-950 border-zinc-300 hover:bg-zinc-100'
-                    : 'bg-zinc-900 text-white border-zinc-800 hover:bg-zinc-800'
-                }`}
-              >
-                <ChevronLeft size={16} />
-              </button>
-
-              <button
-                onClick={() => setActiveIndex((prev) => Math.min(projects.length - 1, prev + 1))}
-                disabled={activeIndex === projects.length - 1}
-                aria-label="Next project"
-                className={`p-2.5 rounded-xl border transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
-                  isLight
-                    ? 'bg-white text-zinc-950 border-zinc-300 hover:bg-zinc-100'
-                    : 'bg-zinc-900 text-white border-zinc-800 hover:bg-zinc-800'
-                }`}
-              >
-                <ChevronRight size={16} />
-              </button>
-
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-mono font-bold tracking-widest uppercase border ${
-                  isLight
-                    ? 'bg-white text-zinc-950 border-zinc-300'
-                    : 'bg-black text-white border-zinc-800'
-                }`}
-              >
-                {formattedIndex} / {formattedTotal}
-              </span>
-            </div>
-
-            {/* Clickable Dot Indicators for all 9 projects */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {projects.map((p, idx) => (
-                <button
-                  key={p.slug}
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`Jump to project ${idx + 1}: ${p.title}`}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                    idx === activeIndex
-                      ? 'w-6 bg-zinc-950 dark:bg-white'
-                      : 'w-2 bg-zinc-300 dark:bg-zinc-700 hover:bg-zinc-500'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* BELOW: Info Panel (2-column grid, collapses to 1 column on small screens) */}
+          {/* BOTTOM: Integrated Project Info Console (rounded-2xl border p-5 preserved for QA hooks) */}
           <div
-            className={`w-full rounded-2xl sm:rounded-3xl border p-5 sm:p-7 lg:p-9 shadow-xl transition-all duration-300 ${
+            className={`w-full border-t rounded-2xl sm:rounded-3xl border p-5 sm:p-6 lg:p-7 transition-colors duration-300 ${
               isLight
-                ? 'bg-white border-zinc-200 text-zinc-950'
-                : 'bg-zinc-950 border-zinc-800 text-white'
+                ? 'bg-zinc-50/70 border-zinc-200 text-zinc-950'
+                : 'bg-[#08080a] border-zinc-800/90 text-white'
             }`}
           >
+            {/* Controls Row: Arrows, Frame Counter & Accent Status */}
+            <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-zinc-200/70 dark:border-zinc-800/80">
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => setActiveIndex((prev) => Math.max(0, prev - 1))}
+                  disabled={activeIndex === 0}
+                  aria-label="Previous project"
+                  className={`p-2 rounded-xl border transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
+                    isLight
+                      ? 'bg-white text-zinc-950 border-zinc-300 hover:bg-zinc-100'
+                      : 'bg-zinc-900 text-white border-zinc-800 hover:bg-zinc-800'
+                  }`}
+                >
+                  <ChevronLeft size={15} />
+                </button>
+
+                <button
+                  onClick={() => setActiveIndex((prev) => Math.min(projects.length - 1, prev + 1))}
+                  disabled={activeIndex === projects.length - 1}
+                  aria-label="Next project"
+                  className={`p-2 rounded-xl border transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
+                    isLight
+                      ? 'bg-white text-zinc-950 border-zinc-300 hover:bg-zinc-100'
+                      : 'bg-zinc-900 text-white border-zinc-800 hover:bg-zinc-800'
+                  }`}
+                >
+                  <ChevronRight size={15} />
+                </button>
+
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-mono font-bold tracking-widest uppercase border tabular-nums ${
+                    isLight
+                      ? 'bg-white text-zinc-950 border-zinc-300'
+                      : 'bg-black text-white border-zinc-800'
+                  }`}
+                >
+                  {formattedIndex} / {formattedTotal}
+                </span>
+              </div>
+
+              <div className="hidden sm:flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                <span>CLICK CARD OR PRESS ENTER FOR CASE STUDY</span>
+              </div>
+            </div>
+
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeProject.slug}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.25 }}
-                className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start"
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center"
               >
-                {/* Left Column: Category, Flagship, Single-line Title, 3-line Description */}
-                <div className="lg:col-span-7 flex flex-col gap-2.5 sm:gap-3 min-w-0 max-w-full overflow-hidden">
+                {/* Left Column: Category, Flagship, Dynamic Fitted Title & Description */}
+                <div className="lg:col-span-7 flex flex-col gap-2 min-w-0 max-w-full overflow-hidden">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
-                      className={`text-[clamp(10px,2.5vw,12px)] font-mono uppercase tracking-[0.2em] font-bold ${
+                      className={`text-[clamp(10px,2.5vw,11px)] font-mono uppercase tracking-[0.2em] font-bold ${
                         isLight ? 'text-zinc-600' : 'text-zinc-400'
                       }`}
                     >
@@ -244,7 +246,7 @@ export default function Projects() {
                     </span>
                     {activeProject.featured && (
                       <span
-                        className={`text-[clamp(8px,2.2vw,9px)] font-mono px-2 py-0.5 rounded-full uppercase tracking-widest font-bold border ${
+                        className={`text-[9px] font-mono px-2 py-0.5 rounded-full uppercase tracking-widest font-bold border ${
                           isLight
                             ? 'bg-zinc-950 text-white border-zinc-950'
                             : 'bg-white text-black border-white'
@@ -255,7 +257,6 @@ export default function Projects() {
                     )}
                   </div>
 
-                  {/* Display-adaptive fitted Syne title */}
                   <h3
                     ref={titleRef}
                     onClick={() => setModalProject(activeProject)}
@@ -272,9 +273,8 @@ export default function Projects() {
                     {activeProject.title}
                   </h3>
 
-                  {/* 3-line clamped description with fluid sizing */}
                   <p
-                    className={`text-[clamp(0.8rem,3vw,0.875rem)] font-sans leading-relaxed line-clamp-3 ${
+                    className={`text-[clamp(0.8rem,2.8vw,0.875rem)] font-sans leading-relaxed line-clamp-2 sm:line-clamp-3 ${
                       isLight ? 'text-zinc-700' : 'text-zinc-300'
                     }`}
                   >
@@ -282,16 +282,15 @@ export default function Projects() {
                   </p>
                 </div>
 
-                {/* Right Column: Tech Tags and Action Buttons */}
-                <div className="lg:col-span-5 flex flex-col justify-between gap-4 h-full">
-                  {/* Tech Stack Tags */}
+                {/* Right Column: Tech Tags & Action Buttons */}
+                <div className="lg:col-span-5 flex flex-col justify-between gap-3.5 h-full">
                   <div className="flex flex-wrap gap-1.5">
                     {activeProject.tags.map((tag, i) => (
                       <span
                         key={i}
-                        className={`text-[10px] sm:text-[11px] font-mono px-2.5 py-1 rounded-lg border uppercase tracking-wider font-semibold ${
+                        className={`text-[10px] font-mono px-2.5 py-1 rounded-lg border uppercase tracking-wider font-semibold ${
                           isLight
-                            ? 'bg-zinc-100 text-zinc-800 border-zinc-300'
+                            ? 'bg-white text-zinc-800 border-zinc-300'
                             : 'bg-zinc-900 text-zinc-300 border-zinc-800'
                         }`}
                       >
@@ -300,8 +299,7 @@ export default function Projects() {
                     ))}
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-2">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       onClick={() => setModalProject(activeProject)}
                       className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-mono text-xs font-bold uppercase tracking-wider transition-all border shadow-lg cursor-pointer ${
@@ -352,7 +350,6 @@ export default function Projects() {
           </div>
         </div>
       ) : (
-        /* Bento Grid View */
         <ProjectGrid
           projects={projects}
           isLight={isLight}
@@ -360,7 +357,6 @@ export default function Projects() {
         />
       )}
 
-      {/* Case Study Modal Dialog */}
       <ProjectModal
         project={modalProject}
         onClose={() => setModalProject(null)}
