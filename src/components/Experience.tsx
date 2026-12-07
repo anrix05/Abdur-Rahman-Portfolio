@@ -1,212 +1,353 @@
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Briefcase, GraduationCap } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
+import { useEffect, useRef, useState } from 'react';
+
+const CHAPTERS = [
+  {
+    id: 'nexalink',
+    phase: 'SIH25017 // ALUMNI PLATFORM',
+    date: '2025 — PRESENT',
+    org: 'NEXALINK · VIDYALANKAR INST. OF TECH',
+    role: 'FULL-STACK\nDEVELOPER',
+    summary:
+      'Engineered a centralized alumni data management and engagement platform for Smart India Hackathon (SIH25017) with role-based access, verified mentorship matching, and real-time messaging.',
+    milestones: [
+      { label: 'SECURITY', text: 'Hardened Supabase backend with Row Level Security across 17 tables' },
+      { label: 'AUDITABILITY', text: 'Implemented tamper-evident hash-chained institutional audit logs' },
+      { label: 'STACK', text: 'React 19, TypeScript, Tailwind CSS, Supabase & Framer Motion' },
+    ],
+    targetProgress: 0.28,
+  },
+  {
+    id: 'graveyard',
+    phase: 'INDEPENDENT // MARKETPLACE',
+    date: '2025 — 2026',
+    org: 'THE GRAVEYARD (FOUNDER)',
+    role: 'FOUNDER &\nFULL-STACK DEV',
+    summary:
+      'Designed and shipped a marketplace and codebase vault where developers buy, sell, or adopt abandoned side projects with tombstone post-mortems and verified commit histories.',
+    milestones: [
+      { label: 'PIPELINE', text: 'Built a zip-inspecting publish wizard with GitHub-verified commit data' },
+      { label: 'COMMERCE', text: 'Integrated Razorpay checkout & escrow-ready asset handoff flows' },
+      { label: 'STACK', text: 'Next.js 16, React 19, TypeScript, Supabase & Framer Motion' },
+    ],
+    targetProgress: 0.52,
+  },
+  {
+    id: 'loveconnect',
+    phase: 'MOBILE // OFFLINE-FIRST',
+    date: 'JAN 2025 — PRESENT',
+    org: 'LOVE CONNECT (INDEPENDENT)',
+    role: 'FULL-STACK\nMOBILE ENGINEER',
+    summary:
+      'Sole engineer behind a cross-platform mobile app pairing Firebase Realtime Database live sync with on-device SQLite persistence and layered biometric privacy controls.',
+    milestones: [
+      { label: 'SYNC ENGINE', text: 'Dual-database architecture with instant offline-first SQLite fallback' },
+      { label: 'PRIVACY', text: 'Biometric authentication & granular user-controlled privacy gates' },
+      { label: 'DELIVERY', text: 'Shipped 8+ core feature modules with React Native, Redux & Cloud Functions' },
+    ],
+    targetProgress: 0.76,
+  },
+  {
+    id: 'education',
+    phase: 'CREATIVE & ACADEMICS',
+    date: '2019 — 2028',
+    org: '7 YRS VIDEO EDITING · VIT B.TECH ECS',
+    role: 'EDITOR &\nECS ENGINEER',
+    summary:
+      'Seven years of video and content editing (2019–2026) combined with B.Tech in Electronics & Computer Science at Vidyalankar Institute of Technology (2024–2028).',
+    milestones: [
+      { label: 'VISUAL CRAFT', text: '7 years of pacing, narrative hierarchy, and motion design discipline' },
+      { label: 'CERTIFIED', text: 'NPTEL Java & TCS iON Software Development frameworks' },
+      { label: 'HARDWARE', text: 'Raspberry Pi kiosks (V Notice), Arduino & ATmega328P embedded builds' },
+    ],
+    targetProgress: 0.98,
+  },
+];
 
 const Experience = () => {
-    const { theme } = useTheme();
-    const isLight = theme === 'light';
-    const timelineRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const tickerTopRef = useRef<HTMLDivElement>(null);
+  const tickerBottomRef = useRef<HTMLDivElement>(null);
+  const hudProgressRef = useRef<HTMLDivElement>(null);
+  const [activePhase, setActivePhase] = useState('ORIGIN & FOUNDATIONS');
+  const [activeChapterIdx, setActiveChapterIdx] = useState(-1);
 
-    const { scrollYProgress } = useScroll({
-        target: timelineRef,
-        offset: ['start 85%', 'end 75%'],
+  useEffect(() => {
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    if (!section || !stage) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    let currentTranslateX = 0;
+    let targetTranslateX = 0;
+    let currentProgress = 0;
+    let targetProgress = 0;
+    let rafId = 0;
+    let isTicking = false;
+    let lastPhase = 'ORIGIN & FOUNDATIONS';
+    let lastChapterIdx = -1;
+    let dims = { isDesktop: false, totalDist: 1, maxTranslate: 0 };
+
+    const measure = () => {
+      const isDesktop = window.innerWidth >= 768;
+      const totalDist = Math.max(1, section.offsetHeight - window.innerHeight);
+      const maxTranslate = isDesktop ? Math.max(0, stage.scrollWidth - window.innerWidth) : 0;
+      dims = { isDesktop, totalDist, maxTranslate };
+      if (!isDesktop) {
+        stage.style.transform = 'none';
+      }
+    };
+
+    measure();
+
+    const renderFrame = () => {
+      isTicking = false;
+      if (!dims.isDesktop) {
+        stage.style.transform = 'none';
+        return;
+      }
+
+      currentProgress += (targetProgress - currentProgress) * 0.12;
+      currentTranslateX += (targetTranslateX - currentTranslateX) * 0.12;
+
+      stage.style.transform = `translate3d(${currentTranslateX.toFixed(2)}px, 0, 0)`;
+
+      if (tickerTopRef.current) {
+        tickerTopRef.current.style.transform = `translate3d(${(currentTranslateX * 0.3).toFixed(2)}px, 0, 0)`;
+      }
+      if (tickerBottomRef.current) {
+        tickerBottomRef.current.style.transform = `translate3d(${(-currentTranslateX * 0.22).toFixed(2)}px, 0, 0)`;
+      }
+      if (hudProgressRef.current) {
+        hudProgressRef.current.style.width = `${(currentProgress * 100).toFixed(1)}%`;
+      }
+
+      if (Math.abs(targetTranslateX - currentTranslateX) > 0.5 || Math.abs(targetProgress - currentProgress) > 0.002) {
+        isTicking = true;
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const onScroll = () => {
+      if (!dims.isDesktop) return;
+
+      const rect = section.getBoundingClientRect();
+      const scrolled = -rect.top;
+      const clamped = Math.min(Math.max(scrolled / dims.totalDist, 0), 1);
+
+      targetProgress = clamped;
+      targetTranslateX = -clamped * dims.maxTranslate;
+
+      let nextPhase = 'ORIGIN & FOUNDATIONS';
+      let nextIdx = -1;
+      if (clamped >= 0.18 && clamped < 0.42) {
+        nextPhase = CHAPTERS[0].phase;
+        nextIdx = 0;
+      } else if (clamped >= 0.42 && clamped < 0.66) {
+        nextPhase = CHAPTERS[1].phase;
+        nextIdx = 1;
+      } else if (clamped >= 0.66 && clamped < 0.88) {
+        nextPhase = CHAPTERS[2].phase;
+        nextIdx = 2;
+      } else if (clamped >= 0.88) {
+        nextPhase = CHAPTERS[3].phase;
+        nextIdx = 3;
+      }
+
+      // Only trigger React re-render when discrete chapter changes (not every scroll pixel!)
+      if (nextPhase !== lastPhase) {
+        lastPhase = nextPhase;
+        setActivePhase(nextPhase);
+      }
+      if (nextIdx !== lastChapterIdx) {
+        lastChapterIdx = nextIdx;
+        setActiveChapterIdx(nextIdx);
+      }
+
+      if (!isTicking) {
+        isTicking = true;
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    onScroll();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  const jumpToProgress = (target: number) => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const totalDist = section.offsetHeight - window.innerHeight;
+    if (totalDist <= 0) return;
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: sectionTop + totalDist * target,
+      behavior: 'smooth',
     });
-    const lineScaleY = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  };
 
-    const experiences = [
-        {
-            role: 'Full-Stack Developer',
-            company: 'NexaLink - Smart India Hackathon (SIH25017), Vidyalankar Institute of Technology',
-            period: undefined,
-            type: 'work',
-            description: 'Built a centralized alumni data management and engagement platform with role-based access, verified mentorship matching, job and event workflows, real-time messaging, and a hardened Supabase backend (Row Level Security, hash-chained audit logs).',
-            tech: ['React 19', 'TypeScript', 'Supabase', 'Tailwind CSS']
-        },
-        {
-            role: 'Founder & Full-Stack Developer',
-            company: 'The Graveyard (Independent)',
-            period: undefined,
-            type: 'work',
-            description: 'Designed and built a marketplace where developers sell, hand over, or find co-founders for abandoned side projects, with tombstone-style project data, a zip-inspecting publish wizard, GitHub-verified commit history, and Razorpay payments.',
-            tech: ['Next.js', 'Supabase', 'Razorpay', 'Framer Motion']
-        },
-        {
-            role: 'Full-Stack Mobile Engineer',
-            company: 'Love Connect (Independent)',
-            period: 'JAN 2025 – PRESENT',
-            type: 'work',
-            description: 'Engineered a dual-database layer combining Firebase Realtime Database for instant live sync with on-device SQLite persistence and offline-first fallback sync. Built layered biometric auth and custom privacy controls, delivering 8+ core feature modules as sole developer with intuitive Framer Motion UI/UX.',
-            tech: ['React Native', 'TypeScript', 'Redux', 'Firebase', 'SQLite', 'Cloud Functions', 'Biometric Auth']
-        },
-        {
-            role: 'Content & Video Editor',
-            company: 'Independent Projects',
-            period: 'MAR 2019 – FEB 2026',
-            type: 'work',
-            description: 'Edited technical and creative multimedia content across independent projects for over 7 years. Fine-tuned visual pacing, narrative structure, and design consistency across written and video deliverables.',
-            tech: ['Video Editing', 'Content Strategy', 'Visual Design']
-        },
-        {
-            role: 'B.Tech in Electronic & Computer Science',
-            company: 'Vidyalankar Institute of Technology',
-            period: '2024 – 2028',
-            type: 'edu',
-            description: 'Studying core electronic systems, computer science fundamentals, data structures, algorithms, and software engineering. Certified in Java (NPTEL) and software development frameworks (TCS iON).',
-            tech: ['Electronics', 'Java', 'Data Structures', 'DBMS', 'Software Engineering']
-        },
-    ];
+  return (
+    <section
+      ref={sectionRef}
+      className="relative w-full bg-[#070709] text-white overflow-visible md:h-[320vh]"
+      data-purpose="experience-section"
+    >
+      {/* Desktop Sticky Horizontal Theater / Mobile Vertical Flow */}
+      <div className="md:sticky md:top-0 w-full md:h-[100dvh] md:overflow-hidden bg-[#070709] flex flex-col justify-between select-none">
+        {/* Subtle Dot Matrix Grid */}
+        <div className="absolute inset-0 pointer-events-none opacity-20">
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
+              backgroundSize: '40px 40px',
+            }}
+          />
+        </div>
 
-    return (
-        <section className="relative w-full pt-0 pb-8 sm:pb-12 scroll-mt-28 [perspective:1400px]">
-            
-            {/* Header with 3D Reveal */}
-            <motion.div
-                initial={{ opacity: 0, rotateX: 12, y: 40, z: -80 }}
-                whileInView={{ opacity: 1, rotateX: 0, y: 0, z: 0 }}
-                viewport={{ once: true, margin: '-40px' }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                className={`mb-10 sm:mb-12 border-b pb-5 sm:pb-6 w-full will-change-transform ${
-                    isLight ? 'border-zinc-200' : 'border-zinc-800'
-                }`}
-            >
-                <span className={`text-[clamp(10px,2.5vw,12px)] font-mono tracking-[0.2em] uppercase font-semibold ${
-                    isLight ? 'text-zinc-600' : 'text-zinc-400'
-                }`}>03 / BACKGROUND</span>
-                <h2 className={`font-display font-extrabold text-[clamp(1.5rem,6vw,3rem)] tracking-[0.04em] sm:tracking-[0.08em] uppercase mt-1 leading-tight break-words ${
-                    isLight ? 'text-zinc-950' : 'text-white'
-                }`}>
-                    EXPERIENCE
+        {/* Counter-drifting Ambient Running Tickers (Desktop) */}
+        <div className="hidden md:flex absolute inset-0 flex-col justify-around pointer-events-none overflow-hidden opacity-[0.035]">
+          <div
+            ref={tickerTopRef}
+            className="whitespace-nowrap font-black uppercase text-[13vw] tracking-tighter will-change-transform leading-none"
+          >
+            FULL-STACK ARCHITECTURE &nbsp;&nbsp; REACT NATIVE &nbsp;&nbsp; NEXT.JS &nbsp;&nbsp; SUPABASE &nbsp;&nbsp;
+          </div>
+          <div
+            ref={tickerBottomRef}
+            className="whitespace-nowrap font-black uppercase text-[13vw] tracking-tighter will-change-transform leading-none"
+          >
+            7-YR VIDEO EDITOR &nbsp;&nbsp; MUMBAI &nbsp;&nbsp; VIT B.TECH ECS &nbsp;&nbsp; 2019 — 2028 &nbsp;&nbsp;
+          </div>
+        </div>
+
+        {/* Top Minimalist HUD Bar */}
+        <div className="relative z-30 w-full px-5 sm:px-8 md:px-14 pt-6 pb-4 flex items-center justify-between border-b border-white/[0.08] backdrop-blur-md bg-[#070709]/80">
+          <span className="text-[11px] font-mono font-semibold tracking-widest uppercase text-neutral-400">
+            {activePhase}
+          </span>
+
+          <div className="hidden md:flex items-center gap-3">
+            <div className="w-28 sm:w-40 h-[2px] bg-white/10 rounded-full overflow-hidden">
+              <div ref={hudProgressRef} className="h-full bg-white w-0" />
+            </div>
+          </div>
+        </div>
+
+        {/* Horizontal Spatial Canvas (Desktop) / Stacked Chapters (Mobile) */}
+        <div className="relative z-20 flex-1 w-full md:overflow-hidden flex items-center py-10 md:py-0">
+          <div
+            ref={stageRef}
+            className="flex flex-col md:flex-row md:items-center w-full md:w-max h-full will-change-transform gap-14 md:gap-0"
+          >
+            {/* INTRO PANEL */}
+            <div className="flex-shrink-0 w-full md:w-[82vw] px-5 sm:px-8 md:px-16 lg:px-24 flex flex-col justify-center">
+              <div className="max-w-3xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/15 bg-white/[0.04] text-[10px] font-mono font-semibold tracking-widest uppercase text-neutral-300 mb-5">
+                  <span>FOUNDATION &amp; JOURNEY</span>
+                </div>
+                <h2 className="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-black uppercase tracking-tight text-white leading-[0.88] mb-6">
+                  WHERE
+                  <br />
+                  I&apos;VE BEEN
                 </h2>
-            </motion.div>
-
-            {/* Timeline with Scroll-filling Line (no w-full + ml-2 overflow on mobile) */}
-            <div 
-                ref={timelineRef}
-                className="relative ml-2 sm:ml-4 md:ml-6 pl-5 sm:pl-7 md:pl-11 space-y-6 sm:space-y-10 min-w-0"
-            >
-                {/* Background Line */}
-                <div 
-                    className={`absolute left-0 top-2 bottom-4 w-[2px] ${
-                        isLight ? 'bg-zinc-200' : 'bg-zinc-800'
-                    }`}
-                />
-
-                {/* Animated Scroll Fill Line */}
-                <motion.div 
-                    style={{ scaleY: lineScaleY, transformOrigin: 'top center' }}
-                    className={`absolute left-0 top-2 bottom-4 w-[2px] will-change-transform ${
-                        isLight ? 'bg-zinc-950' : 'bg-white'
-                    }`}
-                />
-
-                {experiences.map((exp, index) => (
-                    <motion.div
-                        key={index}
-                        initial={{ opacity: 0, rotateX: 12, y: 40, z: -80 }}
-                        whileInView={{ opacity: 1, rotateX: 0, y: 0, z: 0 }}
-                        viewport={{ once: true, margin: '-40px' }}
-                        transition={{ delay: index * 0.08, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                        className="relative group w-full will-change-transform"
-                    >
-                        {/* Flat Circular Timeline Node with entrance glow */}
-                        <motion.div 
-                            initial={{ scale: 0.8, opacity: 0.5 }}
-                            whileInView={{ scale: 1, opacity: 1 }}
-                            viewport={{ once: true, margin: '-40px' }}
-                            transition={{ duration: 0.4 }}
-                            className={`absolute -left-[26px] sm:-left-[34px] md:-left-[50px] top-6 w-3.5 h-3.5 rounded-full border-2 transition-all duration-300 flex items-center justify-center z-10 ${
-                                isLight 
-                                    ? 'bg-white border-zinc-400 group-hover:border-zinc-950 group-hover:scale-125' 
-                                    : 'bg-black border-zinc-600 group-hover:border-white group-hover:scale-125'
-                            }`}
-                        >
-                            <div className={`w-1.5 h-1.5 rounded-full ${
-                                isLight ? 'bg-zinc-700 group-hover:bg-zinc-950' : 'bg-zinc-400 group-hover:bg-white'
-                            }`} />
-                        </motion.div>
-
-                        {/* Content Card (grounded for comfortable reading) */}
-                        <div className={`border p-4 sm:p-7 md:p-8 rounded-2xl sm:rounded-3xl transition-all duration-300 shadow-xl w-full ${
-                            isLight 
-                                ? 'bg-white border-zinc-200 hover:border-zinc-400 shadow-zinc-200/50 text-zinc-900' 
-                                : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-700 text-white'
-                        }`}>
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 [transform-style:preserve-3d]">
-                                    <div>
-                                        <div 
-                                            style={{ transform: 'translateZ(24px)' }}
-                                            className="flex items-start gap-2.5 transition-transform"
-                                        >
-                                            {exp.type === 'work' ? (
-                                                <Briefcase size={16} className={`shrink-0 mt-1 ${isLight ? 'text-zinc-700' : 'text-zinc-400'}`} />
-                                            ) : (
-                                                <GraduationCap size={16} className={`shrink-0 mt-1 ${isLight ? 'text-zinc-700' : 'text-zinc-400'}`} />
-                                            )}
-                                            <h3 className={`font-display font-bold text-[clamp(0.95rem,3.8vw,1.25rem)] tracking-wider uppercase break-words min-w-0 ${
-                                                isLight ? 'text-zinc-950' : 'text-white'
-                                            }`}>
-                                                {exp.role}
-                                            </h3>
-                                        </div>
-                                        <p 
-                                            style={{ transform: 'translateZ(16px)' }}
-                                            className={`text-[clamp(11px,2.8vw,13px)] font-mono mt-1 break-words transition-transform ${
-                                                isLight ? 'text-zinc-600 font-medium' : 'text-zinc-400'
-                                            }`}
-                                        >
-                                            {exp.company}
-                                        </p>
-                                    </div>
-                                    
-                                    {/* Date Badge */}
-                                    {Boolean(exp.period) && (
-                                        <span 
-                                            style={{ transform: 'translateZ(28px)' }}
-                                            className={`inline-flex font-mono text-[clamp(9px,2.4vw,11px)] font-semibold px-3 py-1 rounded-full w-fit tracking-wider border shrink-0 transition-transform ${
-                                                isLight 
-                                                    ? 'bg-zinc-100 border-zinc-300 text-zinc-800' 
-                                                    : 'bg-zinc-900 border-zinc-800 text-zinc-300'
-                                            }`}
-                                        >
-                                            {exp.period}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <p 
-                                    style={{ transform: 'translateZ(12px)' }}
-                                    className={`text-[clamp(0.8rem,2.8vw,0.875rem)] leading-relaxed mb-5 transition-transform ${
-                                        isLight ? 'text-zinc-700 font-normal' : 'text-zinc-400'
-                                    }`}
-                                >
-                                    {exp.description}
-                                </p>
-
-                                <div 
-                                    style={{ transform: 'translateZ(18px)' }}
-                                    className="flex flex-wrap gap-1.5 sm:gap-2 transition-transform"
-                                >
-                                    {exp.tech.map((t, i) => (
-                                        <span 
-                                            key={i} 
-                                            className={`text-[10px] sm:text-[11px] font-mono border px-2.5 sm:px-3 py-1 rounded-lg tracking-wider uppercase ${
-                                                isLight 
-                                                    ? 'bg-zinc-100/90 border-zinc-300 text-zinc-900 font-medium' 
-                                                    : 'bg-black border-zinc-800 text-zinc-300'
-                                            }`}
-                                        >
-                                            {t}
-                                        </span>
-                                    ))}
-                                </div>
-                        </div>
-                    </motion.div>
-                ))}
+                <p className="text-sm sm:text-base md:text-xl text-neutral-300 leading-relaxed max-w-xl font-normal">
+                  Building full-stack platforms, offline-first mobile apps, and hardware systems alongside seven years of visual editing craft.
+                </p>
+              </div>
             </div>
 
-        </section>
-    );
+            {/* EXPERIENCE CHAPTER PANELS */}
+            {CHAPTERS.map((chapter) => (
+              <div
+                key={chapter.id}
+                className="relative flex-shrink-0 w-full md:w-[92vw] px-5 sm:px-8 md:px-16 lg:px-24 flex flex-col justify-center"
+              >
+                {/* Oversized Background Date */}
+                <div className="hidden md:block absolute -top-8 right-12 md:right-28 text-[10vw] font-black uppercase text-white/[0.04] tracking-tighter select-none pointer-events-none">
+                  {chapter.date}
+                </div>
+
+                <div className="relative z-10 max-w-4xl">
+                  <div className="flex flex-wrap items-center gap-3 mb-4">
+                    <span className="text-xs font-mono font-semibold tracking-widest uppercase text-neutral-400">
+                      {chapter.date}
+                    </span>
+                    <span className="h-[1px] w-8 sm:w-12 bg-white/20" />
+                    <span className="text-xs font-bold tracking-widest uppercase text-white">
+                      {chapter.org}
+                    </span>
+                  </div>
+
+                  <h3 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-white leading-[0.92] mb-5 whitespace-pre-line">
+                    {chapter.role}
+                  </h3>
+
+                  <p className="text-sm sm:text-base md:text-lg text-neutral-300 leading-relaxed max-w-2xl mb-7">
+                    {chapter.summary}
+                  </p>
+
+                  {/* 3-Column Hairline Milestone Specs */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-5 border-t border-white/10 max-w-3xl">
+                    {chapter.milestones.map((m) => (
+                      <div key={m.label}>
+                        <div className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-widest mb-1.5">
+                          {m.label}
+                        </div>
+                        <div className="text-xs sm:text-sm text-neutral-200 font-medium leading-snug">
+                          {m.text}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom Interactive Chapter Jump Bar (Desktop) */}
+        <div className="hidden md:flex relative z-30 w-full px-6 md:px-14 py-4 items-center justify-between border-t border-white/[0.08] backdrop-blur-md bg-[#070709]/80">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            {CHAPTERS.map((ch, idx) => {
+              const isCurrent = activeChapterIdx === idx;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  onClick={() => jumpToProgress(ch.targetProgress)}
+                  className={`text-[11px] font-mono font-bold tracking-widest uppercase px-3 py-1.5 rounded-md border transition-all cursor-pointer ${
+                    isCurrent
+                      ? 'text-white bg-white/15 border-white/35'
+                      : 'text-neutral-500 border-white/5 hover:text-white hover:border-white/20'
+                  }`}
+                >
+                  {ch.id.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-500">
+            SCROLL OR CLICK CHAPTER
+          </span>
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default Experience;

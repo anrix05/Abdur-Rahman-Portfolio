@@ -1,32 +1,87 @@
-import { useTheme } from '../context/ThemeContext';
+import { SITE_CONFIG } from '../config/site';
 
-const Footer = () => {
-    const { theme } = useTheme();
-    const isLight = theme === 'light';
+interface FooterProps {
+  onOpenContact: () => void;
+  onCopyToast: (msg: string) => void;
+}
 
-    return (
-        <footer 
-            className={`pt-10 text-xs border-t relative z-10 font-mono tracking-widest uppercase transition-colors duration-500 ${
-                isLight 
-                    ? 'bg-[#f6f5f2] border-zinc-200 text-zinc-600' 
-                    : 'bg-[#050505] border-zinc-900 text-zinc-500'
-            }`}
-            style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}
-        >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3.5 sm:gap-4 text-center sm:text-left">
-                <p className="text-[11px] sm:text-xs">
-                    &copy; {new Date().getFullYear()} <span className={`font-bold ${isLight ? 'text-zinc-950' : 'text-white'}`}>ABDUR RAHMAN</span>. ALL RIGHTS RESERVED.
-                </p>
-                <div className={`flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-[10px] sm:text-[11px] ${
-                    isLight ? 'text-zinc-600' : 'text-zinc-500'
-                }`}>
-                    <span>FULL-STACK & MOBILE DEV</span>
-                    <span aria-hidden="true">•</span>
-                    <span>MUMBAI, IN</span>
-                </div>
-            </div>
-        </footer>
-    );
+const Footer = ({ onOpenContact, onCopyToast }: FooterProps) => {
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONFIG.email);
+      onCopyToast(`Copied email: ${SITE_CONFIG.email}`);
+    } catch {
+      window.location.href = `mailto:${SITE_CONFIG.email}`;
+    }
+  };
+
+  return (
+    <footer
+      className="w-full bg-[#0D0D0D] text-white pt-16 sm:pt-20 pb-12 mt-8"
+      data-purpose="footer-section"
+    >
+      <div className="max-w-[1400px] mx-auto px-5 sm:px-8 md:px-14 flex flex-col items-center">
+        {/* Metallic Callout Headline */}
+        <div className="w-full text-center py-4 md:py-10">
+          <button
+            type="button"
+            onClick={onOpenContact}
+            className="text-[13vw] sm:text-[12vw] md:text-[8rem] lg:text-[10rem] font-black uppercase leading-none tracking-tight footer-metallic-title select-none cursor-pointer"
+          >
+            LET&apos;S TALK
+          </button>
+        </div>
+
+        {/* Action Button Pills */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-6 sm:mt-8 mb-16 sm:mb-20">
+          <a
+            className="px-6 py-2.5 rounded-full border border-neutral-700 hover:border-neutral-400 text-xs font-medium tracking-wider uppercase transition text-neutral-300 hover:text-white"
+            href={SITE_CONFIG.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GITHUB
+          </a>
+          <a
+            className="px-6 py-2.5 rounded-full border border-neutral-700 hover:border-neutral-400 text-xs font-medium tracking-wider uppercase transition text-neutral-300 hover:text-white"
+            href={SITE_CONFIG.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LINKEDIN
+          </a>
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            className="px-6 py-2.5 rounded-full border border-neutral-700 hover:border-neutral-400 text-xs font-medium tracking-wider uppercase transition text-neutral-300 hover:text-white cursor-pointer"
+          >
+            COPY EMAIL
+          </button>
+          <a
+            className="px-6 py-2.5 rounded-full border border-neutral-700 hover:border-neutral-400 text-xs font-medium tracking-wider uppercase transition text-neutral-300 hover:text-white"
+            href={SITE_CONFIG.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            RESUME PDF
+          </a>
+          <button
+            type="button"
+            onClick={onOpenContact}
+            className="px-7 py-2.5 rounded-full bg-white text-black hover:bg-neutral-200 text-xs font-bold tracking-wider uppercase transition transform hover:scale-105 cursor-pointer"
+          >
+            CONTACT ME
+          </button>
+        </div>
+
+        {/* Bottom Credits Bar */}
+        <div className="w-full pt-8 border-t border-neutral-900 flex flex-col md:flex-row items-center justify-between text-[10px] tracking-widest uppercase text-neutral-500 font-semibold gap-3 text-center">
+          <div>&copy; {new Date().getFullYear()} ABDUR RAHMAN. ALL RIGHTS RESERVED.</div>
+          <div>MUMBAI, INDIA · ANRIX.ME</div>
+        </div>
+      </div>
+    </footer>
+  );
 };
 
 export default Footer;

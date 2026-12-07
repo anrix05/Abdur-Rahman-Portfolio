@@ -1,278 +1,317 @@
-import { motion } from 'framer-motion';
-import { useTheme } from '../context/ThemeContext';
+import { useEffect, useRef } from 'react';
+import aboutStarryCastle from '../assets/about_starry_castle_hq.jpg';
+import aboutFloatingLight from '../assets/about_floating_light_hq.png';
+import { scrollToSection } from '../utils/scroll';
 
-const WAVEFORM_HEIGHTS = [30, 65, 40, 85, 95, 50, 70, 90, 45, 80, 60, 30, 75, 90, 40, 60, 80, 50, 70, 40];
+interface AboutProps {
+  onOpenContact: () => void;
+}
 
-const PILLARS = [
-  {
-    index: '01',
-    title: 'BUILDING PRODUCTS END TO END',
-    body: (isLight: boolean) => (
-      <>
-        I&apos;m a full-stack and mobile developer in Mumbai, working mainly with{' '}
-        <strong className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-semibold'}>
-          React Native
-        </strong>
-        ,{' '}
-        <strong className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-semibold'}>
-          Next.js
-        </strong>
-        , and{' '}
-        <strong className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-semibold'}>
-          Supabase
-        </strong>
-        . I take a product from the database to the interface, and I care about three things: it loads fast, it doesn&apos;t lose data, and the person using it never feels confused.
-      </>
-    ),
-  },
-  {
-    index: '02',
-    title: 'SECURITY & DATA, NOT AN AFTERTHOUGHT',
-    body: (isLight: boolean) => (
-      <>
-        <strong className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-semibold'}>
-          Love Connect
-        </strong>{' '}
-        uses biometric login and a hybrid Firebase + SQLite layer that keeps working offline. For{' '}
-        <strong className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-semibold'}>
-          NexaLink
-        </strong>
-        , I locked down a Supabase backend with Row Level Security on 17 tables and tamper-evident audit logs.{' '}
-        <strong className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-semibold'}>
-          The Graveyard
-        </strong>{' '}
-        adds payments and GitHub-verified project listings.
-      </>
-    ),
-  },
-  {
-    index: '03',
-    title: "THE EDITOR'S EYE",
-    body: () => (
-      <>
-        Seven years of video and content editing taught me pacing, hierarchy, and cutting whatever doesn&apos;t earn its place. I bring that to interfaces: tight copy, clear layouts, and motion with a purpose.
-      </>
-    ),
-  },
-];
+const ASPECT_RATIO = 16 / 9;
 
-const About = () => {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
+const About = ({ onOpenContact }: AboutProps) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const bgImgRef = useRef<HTMLDivElement>(null);
+  const mediaContainerRef = useRef<HTMLDivElement>(null);
+  const mediaBlurRef = useRef<HTMLImageElement>(null);
+  const mediaOverlayRef = useRef<HTMLDivElement>(null);
+  const mediaContentRef = useRef<HTMLDivElement>(null);
+  const titleFirstRef = useRef<HTMLHeadingElement>(null);
+  const titleRestRef = useRef<HTMLHeadingElement>(null);
+  const dateTagRef = useRef<HTMLParagraphElement>(null);
+  const scrollPromptRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafScheduled = false;
+    let dims = { startW: 300, startH: 400, endW: 1100, endH: 618, isMobile: false, totalDist: 800 };
+
+    const measure = () => {
+      const isMobile = window.innerWidth < 768;
+      const startW = isMobile ? Math.min(270, Math.round(window.innerWidth * 0.78)) : 300;
+      const startH = isMobile ? Math.min(350, Math.round(window.innerHeight * 0.46)) : 400;
+      const maxWByViewport = window.innerWidth * 0.94;
+      const maxWByHeight = window.innerHeight * 0.84 * ASPECT_RATIO;
+      const endW = Math.min(maxWByViewport, maxWByHeight);
+      const endH = isMobile
+        ? Math.min(window.innerHeight * 0.82, Math.max(560, endW / ASPECT_RATIO))
+        : Math.max(460, endW / ASPECT_RATIO);
+      const totalDist = Math.max(1, section.offsetHeight - window.innerHeight);
+
+      dims = { startW, startH, endW, endH, isMobile, totalDist };
+
+      if (mediaContainerRef.current) {
+        mediaContainerRef.current.style.width = `${endW.toFixed(1)}px`;
+        mediaContainerRef.current.style.height = `${endH.toFixed(1)}px`;
+      }
+    };
+
+    const applyFrame = (progress: number) => {
+      const { startW, startH, endW, endH, isMobile } = dims;
+      const sx = (startW + progress * (endW - startW)) / endW;
+      const sy = (startH + progress * (endH - startH)) / endH;
+      const textTranslateX = (progress * (isMobile ? 160 : 140)).toFixed(1);
+
+      if (mediaBlurRef.current) {
+        if (progress < 0.45) {
+          mediaBlurRef.current.style.visibility = 'visible';
+          mediaBlurRef.current.style.opacity = Math.max(0, 1 - progress * 2.3).toFixed(3);
+        } else {
+          mediaBlurRef.current.style.opacity = '0';
+          mediaBlurRef.current.style.visibility = 'hidden';
+        }
+      }
+
+      if (mediaContainerRef.current) {
+        mediaContainerRef.current.style.transform = `translate3d(-50%, -50%, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+        const borderOpacity = (0.14 + (1 - progress) * 0.25).toFixed(2);
+        mediaContainerRef.current.style.borderColor = `rgba(255, 255, 255, ${borderOpacity})`;
+      }
+
+      if (bgImgRef.current) {
+        bgImgRef.current.style.opacity = Math.max(0, 1 - progress * 1.3).toFixed(3);
+      }
+
+      if (mediaOverlayRef.current) {
+        mediaOverlayRef.current.style.opacity = Math.max(0.35, 0.8 - progress * 0.35).toFixed(3);
+      }
+
+      const titleOpacity = Math.max(0, 1 - progress * 1.6).toFixed(3);
+      if (titleFirstRef.current) {
+        titleFirstRef.current.style.transform = `translate3d(-${textTranslateX}vw, 0, 0)`;
+        titleFirstRef.current.style.opacity = titleOpacity;
+      }
+      if (titleRestRef.current) {
+        titleRestRef.current.style.transform = `translate3d(${textTranslateX}vw, 0, 0)`;
+        titleRestRef.current.style.opacity = titleOpacity;
+      }
+
+      const subOpacity = Math.max(0, 1 - progress * 2.8).toFixed(3);
+      if (dateTagRef.current) {
+        dateTagRef.current.style.transform = `translate3d(-${textTranslateX}vw, 0, 0)`;
+        dateTagRef.current.style.opacity = subOpacity;
+      }
+      if (scrollPromptRef.current) {
+        scrollPromptRef.current.style.transform = `translate3d(${textTranslateX}vw, 0, 0)`;
+        scrollPromptRef.current.style.opacity = subOpacity;
+      }
+
+      if (mediaContentRef.current) {
+        if (progress >= 0.82) {
+          const contentFade = Math.min(1, (progress - 0.82) / 0.18);
+          mediaContentRef.current.style.opacity = contentFade.toFixed(3);
+          mediaContentRef.current.style.pointerEvents = contentFade > 0.5 ? 'auto' : 'none';
+          mediaContentRef.current.style.transform = `translate3d(0, ${((1 - contentFade) * 12).toFixed(1)}px, 0)`;
+        } else {
+          mediaContentRef.current.style.opacity = '0';
+          mediaContentRef.current.style.pointerEvents = 'none';
+          mediaContentRef.current.style.transform = 'translate3d(0, 14px, 0)';
+        }
+      }
+    };
+
+    measure();
+    if (prefersReducedMotion) {
+      applyFrame(1);
+      return;
+    }
+
+    const renderFrame = () => {
+      rafScheduled = false;
+      const rect = section.getBoundingClientRect();
+      const scrolled = -rect.top;
+      const target = scrolled > 0 ? Math.min(Math.max(scrolled / dims.totalDist / 0.88, 0), 1) : 0;
+      applyFrame(target);
+    };
+
+    const onScroll = () => {
+      if (!rafScheduled) {
+        rafScheduled = true;
+        requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const onResize = () => {
+      measure();
+      renderFrame();
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    renderFrame();
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
 
   return (
-    <section className="relative w-full pt-0 pb-8 sm:pb-12 scroll-mt-28 [perspective:1400px]">
-      {/* Section Header with 3D Cinema Reveal */}
-      <motion.div
-        initial={{ opacity: 0, rotateX: 10, y: 32, z: -60 }}
-        whileInView={{ opacity: 1, rotateX: 0, y: 0, z: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className={`mb-10 sm:mb-14 border-b pb-5 sm:pb-6 flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 will-change-transform ${
-          isLight ? 'border-zinc-200' : 'border-zinc-800'
-        }`}
-      >
-        <div>
-          <span
-            className={`text-[clamp(10px,2.5vw,12px)] font-mono tracking-[0.25em] uppercase font-semibold ${
-              isLight ? 'text-zinc-600' : 'text-zinc-400'
-            }`}
-          >
-            01 / PROFILE
-          </span>
-          <h2
-            className={`font-display font-extrabold text-[clamp(1.5rem,6vw,3rem)] tracking-[0.04em] sm:tracking-[0.08em] uppercase mt-1 leading-tight break-words ${
-              isLight ? 'text-zinc-950' : 'text-white'
-            }`}
-          >
-            ABOUT ABDUR
-          </h2>
+    <section
+      ref={sectionRef}
+      className="relative w-full bg-[#0D0D0D] text-white"
+      style={{ minHeight: '200vh' }}
+    >
+      <div className="sticky top-0 w-full h-[100dvh] overflow-hidden flex flex-col items-center justify-start z-10">
+        {/* Monochrome Starry Night Castle Ambient Background (fades out on scroll) */}
+        <div
+          ref={bgImgRef}
+          className="absolute inset-0 z-0 h-full w-full pointer-events-none"
+          style={{ willChange: 'opacity', transform: 'translateZ(0)' }}
+        >
+          <img
+            src={aboutStarryCastle}
+            alt="Monochrome Starry Night Castle Background"
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-black/25" />
         </div>
-        <p
-          className={`text-[clamp(10px,2.5vw,12px)] font-mono tracking-wider uppercase max-w-xs font-medium ${
-            isLight ? 'text-zinc-600' : 'text-zinc-400'
-          }`}
-        >
-          FULL-STACK &amp; MOBILE DEVELOPER · 7-YEAR VIDEO EDITOR · MUMBAI
-        </p>
-      </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Left: Grounded Studio Monitor / Dual IDE + NLE Timeline Frame (no wobbly tilt over scrollable code) */}
-        <motion.div
-          initial={{ opacity: 0, rotateX: 10, y: 32, z: -60 }}
-          whileInView={{ opacity: 1, rotateX: 0, y: 0, z: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-5 flex justify-center w-full will-change-transform"
-        >
+        {/* Centered Interactive Expanding Stage */}
+        <div className="container mx-auto flex flex-col items-center justify-center relative z-10 w-full h-[100dvh] px-4">
+          {/* GPU-Scaled Expanding Media Card featuring Abdur Rahman's Portrait */}
           <div
-            className={`w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border ${
-              isLight
-                ? 'bg-white border-zinc-200 text-zinc-900 shadow-zinc-200/50'
-                : 'bg-[#0c0c0e] border-zinc-800 text-white shadow-black'
-            }`}
+            ref={mediaContainerRef}
+            className="absolute z-0 top-1/2 left-1/2 rounded-2xl overflow-hidden shadow-2xl bg-[#07090E]"
+            style={{
+              boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.9)',
+              border: '1px solid rgba(255,255,255,0.35)',
+              willChange: 'transform',
+              transformOrigin: 'center center',
+            }}
           >
-            {/* Editor Header Bar */}
-            <div
-              className={`h-10 border-b px-4 sm:px-5 flex items-center justify-between ${
-                isLight ? 'bg-zinc-100 border-zinc-200' : 'bg-zinc-900/90 border-zinc-800'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-zinc-400" />
-                <div className="w-2.5 h-2.5 rounded-full bg-zinc-400" />
-                <div className="w-2.5 h-2.5 rounded-full bg-zinc-400" />
-              </div>
-              <span
-                className={`text-[11px] font-mono tracking-wider ${
-                  isLight ? 'text-zinc-600' : 'text-zinc-400'
-                }`}
+            <div className="relative w-full h-full overflow-hidden rounded-xl flex items-center justify-center bg-[#07090E]">
+              {/* Crisp Base Artwork (Echo floating in light beam) */}
+              <img
+                src={aboutFloatingLight}
+                alt="Abdur Rahman — Ascendance & Digital Craft"
+                className="w-full h-full object-cover rounded-xl"
+                style={{ transform: 'scale(1.02) translateZ(0)' }}
+              />
+              {/* Pre-blurred Layer for smooth GPU-accelerated unblur on scroll */}
+              <img
+                ref={mediaBlurRef}
+                src={aboutFloatingLight}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover rounded-xl pointer-events-none"
+                style={{
+                  filter: 'blur(18px)',
+                  transform: 'scale(1.08) translateZ(0)',
+                  opacity: 1,
+                  willChange: 'opacity',
+                }}
+              />
+              {/* Perimeter Contrast Overlay: protects top/bottom legibility while keeping the center transparent */}
+              <div
+                ref={mediaOverlayRef}
+                className="absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/85 rounded-xl pointer-events-none"
+              />
+
+              {/* Expanded Perimeter Editorial Content */}
+              <div
+                ref={mediaContentRef}
+                className="absolute inset-0 z-20 flex flex-col justify-between p-4 sm:p-7 md:p-9 pointer-events-none opacity-0 select-none overflow-y-auto scroll-hide"
               >
-                DEV_X_EDITOR.TSX
-              </span>
-              <span className="text-[10px] font-mono text-zinc-500">UTF-8</span>
+                {/* Top Perimeter */}
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-white/15 pb-3">
+                  <h3 className="text-xs sm:text-sm md:text-base font-extrabold uppercase tracking-tight text-white max-w-xl">
+                    ABDUR RAHMAN — FOUNDER OF ANRIX STUDIO (ANRIX.TECH)
+                  </h3>
+                  <span className="text-[10px] font-mono tracking-wider uppercase text-neutral-400 shrink-0">
+                    MUMBAI, INDIA · VIT B.TECH ECS (&apos;28)
+                  </span>
+                </div>
+
+                {/* Center Unobscured Zone */}
+                <div className="flex-1 min-h-[120px] sm:min-h-[160px] md:min-h-[200px]" />
+
+                {/* Bottom Perimeter: Founder Intro + CTAs */}
+                <div className="pt-3 border-t border-white/15 flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+                  <div className="max-w-2xl space-y-1.5 sm:space-y-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-bold tracking-widest uppercase text-neutral-300">
+                        FOUNDER &amp; ENGINEER
+                      </span>
+                      <div className="h-px bg-white/20 w-6 hidden sm:block" />
+                      <span className="text-[10px] font-mono tracking-widest uppercase text-neutral-400">
+                        ANRIX STUDIO · FULL-STACK · REACT NATIVE · 7-YR VIDEO EDITOR
+                      </span>
+                    </div>
+                    <p className="text-[10.5px] sm:text-xs font-medium leading-relaxed tracking-wide uppercase text-neutral-200">
+                      I&apos;M ABDUR RAHMAN, FOUNDER OF ANRIX STUDIO AND A FULL-STACK &amp; MOBILE DEVELOPER IN MUMBAI. I DESIGN AND SHIP FAST WEBSITES, OFFLINE-FIRST APPS, AND AI VISION SYSTEMS—SHAPED BY SEVEN YEARS OF VIDEO EDITING PACING AND EDITORIAL CRAFT.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pt-1 md:pt-0">
+                    <button
+                      type="button"
+                      onClick={onOpenContact}
+                      className="pointer-events-auto px-4 py-2 sm:px-5 sm:py-2.5 rounded-full bg-white text-black hover:bg-neutral-200 text-[11px] sm:text-xs font-bold tracking-wider uppercase transition-all inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer"
+                    >
+                      <span>GET IN TOUCH</span>
+                      <svg className="w-3.5 h-3.5 text-black" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path d="M14 5l7 7m0 0l-7 7m7-7H3" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                    <a
+                      href="https://anrix.tech"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pointer-events-auto px-4 py-2 sm:px-5 sm:py-2.5 rounded-full border border-neutral-500 hover:border-white text-white text-[11px] sm:text-xs font-bold tracking-wider uppercase transition-all"
+                    >
+                      ANRIX.TECH ↗
+                    </a>
+                    <a
+                      href="#projects"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection('projects', 12);
+                      }}
+                      className="pointer-events-auto px-4 py-2 sm:px-5 sm:py-2.5 rounded-full border border-neutral-500 hover:border-white text-white text-[11px] sm:text-xs font-bold tracking-wider uppercase transition-all"
+                    >
+                      PROJECTS
+                    </a>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Code Workspace */}
-            <div
-              tabIndex={0}
-              aria-label="Code editor snippet"
-              className={`p-4 sm:p-6 font-mono text-xs space-y-1.5 overflow-x-auto scroll-hide overscroll-contain ${
-                isLight ? 'bg-zinc-50 text-zinc-800' : 'bg-[#070709] text-zinc-300'
-              }`}
-            >
-              <div className="min-w-fit">
-                <div>
-                  <span className="text-zinc-500 mr-2">1</span>
-                  <span className={isLight ? 'text-zinc-950 font-bold' : 'text-white font-bold'}>
-                    interface
-                  </span>{' '}
-                  <span className={isLight ? 'text-zinc-900 font-bold' : 'text-zinc-200'}>
-                    AbdurCraft
-                  </span>{' '}
-                  &#123;
-                </div>
-                <div>
-                  <span className="text-zinc-500 mr-2">2</span> role:{' '}
-                  <span className={isLight ? 'text-emerald-700 font-semibold' : 'text-amber-300/90'}>
-                    &apos;Full-Stack &amp; Mobile Dev&apos;
-                  </span>
-                  ;
-                </div>
-                <div>
-                  <span className="text-zinc-500 mr-2">3</span> background:{' '}
-                  <span className={isLight ? 'text-emerald-700 font-semibold' : 'text-amber-300/90'}>
-                    &apos;7 Years Video &amp; Content Editing&apos;
-                  </span>
-                  ;
-                </div>
-                <div>
-                  <span className="text-zinc-500 mr-2">4</span> location:{' '}
-                  <span className={isLight ? 'text-emerald-700 font-semibold' : 'text-amber-300/90'}>
-                    &apos;Mumbai, India&apos;
-                  </span>
-                  ;
-                </div>
-                <div>
-                  <span className="text-zinc-500 mr-2">5</span> stack: [
-                  <span className={isLight ? 'text-zinc-800 font-semibold' : 'text-zinc-300'}>
-                    &apos;React Native&apos;, &apos;Next.js&apos;, &apos;TypeScript&apos;, &apos;Supabase&apos;
-                  </span>
-                  ];
-                </div>
-                <div>
-                  <span className="text-zinc-500 mr-2">6</span> shipped: [
-                  <span className={isLight ? 'text-zinc-800 font-semibold' : 'text-zinc-300'}>
-                    &apos;NexaLink&apos;, &apos;The Graveyard&apos;, &apos;V Notice&apos;, &apos;AttendAI&apos;
-                  </span>
-                  ];
-                </div>
-                <div>
-                  <span className="text-zinc-500 mr-2">7</span>&#125;
-                </div>
-              </div>
-            </div>
-
-            {/* NLE Timeline Strip */}
-            <div
-              className={`border-t p-3.5 sm:p-5 space-y-2.5 ${
-                isLight ? 'bg-white border-zinc-200' : 'bg-[#0c0c0e] border-zinc-800'
-              }`}
-            >
-              <div
-                className={`flex items-center justify-between text-[11px] font-mono tracking-wider ${
-                  isLight ? 'text-zinc-600' : 'text-zinc-400'
-                }`}
+            <div className="flex flex-col items-center text-center relative z-10 mt-4 pointer-events-none">
+              <p
+                ref={dateTagRef}
+                className="text-lg md:text-2xl text-neutral-300 font-semibold tracking-wider uppercase drop-shadow"
               >
-                <span>TIMELINE_METRICS</span>
-                <span className="tabular-nums">00:07:28:14</span>
-              </div>
-              <div className="flex items-center gap-1 sm:gap-1.5 h-8 sm:h-9">
-                {WAVEFORM_HEIGHTS.map((height, i) => (
-                  <div
-                    key={i}
-                    className={`flex-1 rounded-sm transition-all duration-300 ${
-                      i % 4 === 0
-                        ? isLight
-                          ? 'bg-zinc-900'
-                          : 'bg-white'
-                        : isLight
-                          ? 'bg-zinc-300'
-                          : 'bg-zinc-800'
-                    }`}
-                    style={{ height: `${height}%` }}
-                  />
-                ))}
-              </div>
-              <div
-                className={`flex items-center justify-between text-[10px] font-mono border-t pt-2 mt-1 ${
-                  isLight ? 'border-zinc-200 text-zinc-500' : 'border-zinc-800 text-zinc-500'
-                }`}
+                FOUNDER OF ANRIX STUDIO
+              </p>
+              <p
+                ref={scrollPromptRef}
+                className="text-neutral-400 font-medium text-xs tracking-widest uppercase mt-1 drop-shadow"
               >
-                <span className="truncate">VIDYALANKAR INST. OF TECH</span>
-                <span className="shrink-0">B.TECH ECS (&apos;28)</span>
-              </div>
+                SCROLL TO EXPAND
+              </p>
             </div>
           </div>
-        </motion.div>
 
-        {/* Right: Grounded Editorial Narrative Cards */}
-        <div className="lg:col-span-7 space-y-4 sm:space-y-5 w-full">
-          {PILLARS.map((pillar, idx) => (
-            <motion.div
-              key={pillar.index}
-              initial={{ opacity: 0, rotateX: 8, y: 28, z: -40 }}
-              whileInView={{ opacity: 1, rotateX: 0, y: 0, z: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.55, delay: idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
-              className={`p-5 sm:p-7 rounded-2xl sm:rounded-3xl border transition-colors duration-300 shadow-lg ${
-                isLight
-                  ? 'bg-white border-zinc-200 hover:border-zinc-400 shadow-zinc-200/40'
-                  : 'bg-[#0c0c0e] border-zinc-800 hover:border-zinc-600 shadow-black/60'
-              }`}
+          <div className="flex items-center justify-center text-center gap-2 sm:gap-4 w-full relative z-10 pointer-events-none flex-col">
+            <h2
+              ref={titleFirstRef}
+              className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white uppercase tracking-tight drop-shadow-2xl"
+              style={{ willChange: 'transform, opacity' }}
             >
-              <div className="flex items-baseline gap-3 mb-2">
-                <span className="font-mono text-[11px] font-bold text-amber-500 tracking-widest">
-                  {pillar.index}
-                </span>
-                <h3
-                  className={`font-display font-bold text-[clamp(1rem,4vw,1.25rem)] uppercase tracking-wider leading-snug break-words ${
-                    isLight ? 'text-zinc-950' : 'text-white'
-                  }`}
-                >
-                  {pillar.title}
-                </h3>
-              </div>
-              <p
-                className={`text-[clamp(0.8rem,2.8vw,0.875rem)] leading-relaxed ${
-                  isLight ? 'text-zinc-600' : 'text-zinc-400'
-                }`}
-              >
-                {pillar.body(isLight)}
-              </p>
-            </motion.div>
-          ))}
+              ABOUT
+            </h2>
+            <h2
+              ref={titleRestRef}
+              className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-white uppercase tracking-tight drop-shadow-2xl"
+              style={{ willChange: 'transform, opacity' }}
+            >
+              ME
+            </h2>
+          </div>
         </div>
       </div>
     </section>

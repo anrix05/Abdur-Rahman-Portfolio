@@ -1,112 +1,88 @@
-import { useState, useEffect } from 'react';
-import Lenis from 'lenis';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { useState } from 'react';
+import { ThemeProvider } from './context/ThemeContext';
+import Navbar from './components/Navbar';
 import Preloader from './components/Preloader';
 import Hero from './components/Hero';
 import About from './components/About';
 import Experience from './components/Experience';
-import Skills from './components/Skills';
 import Projects from './components/Projects';
-import Contact from './components/Contact';
-import Navbar from './components/Navbar';
+import Skills from './components/Skills';
 import Footer from './components/Footer';
-import Cursor from './components/Cursor';
-import StoryProgress from './components/StoryProgress';
-
-gsap.registerPlugin(ScrollTrigger);
+import ContactModal from './components/ContactModal';
 
 function MainContent() {
   const [loading, setLoading] = useState(true);
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactService, setContactService] = useState('Full-Stack Web Development');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouchDevice =
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(hover: none), (pointer: coarse)').matches ||
-        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? null : prev));
+    }, 3500);
+  };
 
-    if (prefersReducedMotion || isTouchDevice) {
-      (window as unknown as { __lenis?: unknown }).__lenis = undefined;
-      return;
-    }
-
-    const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      syncTouch: false,
-    });
-
-    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
-    lenis.on('scroll', ScrollTrigger.update);
-
-    const tickerCallback = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(tickerCallback);
-    gsap.ticker.lagSmoothing(0);
-
-    return () => {
-      (window as unknown as { __lenis?: unknown }).__lenis = undefined;
-      lenis.destroy();
-      gsap.ticker.remove(tickerCallback);
-    };
-  }, []);
+  const openContactWithService = (service?: string) => {
+    if (service) setContactService(service);
+    setContactOpen(true);
+  };
 
   return (
-    <div
-      className={`min-h-[100dvh] relative overflow-x-clip font-sans transition-colors duration-500 ${
-        isLight
-          ? 'bg-[#f6f5f2] text-zinc-900 selection:bg-zinc-900 selection:text-white'
-          : 'bg-[#050505] text-zinc-100 selection:bg-white selection:text-black'
-      }`}
-    >
-      {/* Subtle Analog Cinema Film Grain */}
-      <div
-        className="fixed inset-0 pointer-events-none z-[1] film-grain opacity-60 dark:opacity-100"
-        aria-hidden="true"
-      />
-
-      {/* Intro Preloader (first visit per session) */}
+    <div className="min-h-[100dvh] bg-[#FAFAFA] text-[#121212] font-sans antialiased">
+      {/* Organic Glowing Ring Preloader */}
       <Preloader onComplete={() => setLoading(false)} />
 
-      <Cursor />
-      <StoryProgress />
+      <div className={`transition-opacity duration-500 ${loading ? 'opacity-0 h-[100dvh] overflow-hidden' : 'opacity-100'}`}>
+        {/* Editorial Top Navigation */}
+        <Navbar onOpenContact={() => openContactWithService()} />
 
-      <div
-        className={`relative z-10 transition-opacity duration-500 ${
-          loading ? 'opacity-0 h-[100dvh] overflow-hidden' : 'opacity-100'
-        }`}
-      >
-        <Navbar />
-        <div id="hero" className="scroll-mt-24">
+        {/* 1. Hero Section (Light #FAFAFA + Metallic Title + Centered Portrait) */}
+        <div id="hero">
           <Hero />
         </div>
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-14 sm:space-y-24 lg:space-y-36 pb-16 sm:pb-24 lg:pb-32">
-          <div id="about" className="scroll-mt-28">
-            <About />
-          </div>
-          <div id="skills" className="scroll-mt-28">
-            <Skills />
-          </div>
-          <div id="experience" className="scroll-mt-28">
-            <Experience />
-          </div>
-          <div id="projects" className="scroll-mt-28">
-            <Projects />
-          </div>
-          <div id="contact" className="scroll-mt-28">
-            <Contact />
-          </div>
+
+        {/* 2. About Section (Dark #0D0D0D ScrollExpandMedia) */}
+        <div id="about">
+          <About onOpenContact={() => openContactWithService()} />
         </div>
-        <Footer />
+
+        {/* 3. Experience Section (Dark #070709 Horizontal Spatial Canvas) */}
+        <div id="experience">
+          <Experience />
+        </div>
+
+        {/* 4. Projects Section (Light #FAFAFA WebGL FlexCarousel + WorksWheel + Case Study Modal) */}
+        <div id="projects">
+          <Projects />
+        </div>
+
+        {/* 5. Capabilities / Services Accordion (Light #FAFAFA) */}
+        <div id="skills">
+          <Skills onInquire={(service) => openContactWithService(service)} />
+        </div>
+
+        {/* 6. Dark Editorial Footer & Let's Talk Callout */}
+        <div id="contact">
+          <Footer onOpenContact={() => openContactWithService()} onCopyToast={showToast} />
+        </div>
       </div>
+
+      {/* Contact Modal */}
+      <ContactModal
+        isOpen={contactOpen}
+        onClose={() => setContactOpen(false)}
+        defaultService={contactService}
+        onToast={showToast}
+      />
+
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-[9999] bg-black text-white px-5 py-3 rounded-full text-xs font-semibold shadow-2xl flex items-center gap-2 border border-neutral-700">
+          <span className="text-emerald-400">●</span>
+          <span>{toastMsg}</span>
+        </div>
+      )}
     </div>
   );
 }
